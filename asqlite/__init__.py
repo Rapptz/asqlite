@@ -752,8 +752,7 @@ class Pool:
             wait_for_release = [connection.wait_until_released() for connection in self._connections]
             await asyncio.gather(*wait_for_release)
 
-            close_all = [connection._force_close() for connection in self._connections]
-            await asyncio.gather(*close_all)
+            await self._close_connections()
         except (Exception, asyncio.CancelledError):
             await self.terminate()
             raise
@@ -764,14 +763,22 @@ class Pool:
             self._closed = True
             self._closing = False
 
+    async def _close_connections(self) -> None:
+        if self._connections:
+            *others, last = self._connections
+            try:
+                await asyncio.gather(*(connection._force_close() for connection in others))
+            finally:
+                # Let SQLite clean up WAL and SHM after the other connections close.
+                await last._force_close()
+
     async def terminate(self) -> None:
         """Forcefully terminate all connections in the pool."""
 
         if self._closed:
             return
 
-        close_all = [connection._force_close() for connection in self._connections]
-        await asyncio.gather(*close_all)
+        await self._close_connections()
 
         for worker in self._workers:
             worker.stop()
