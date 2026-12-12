@@ -46,6 +46,23 @@ This module differs from `sqlite3` in a few ways:
 [row_factory]: https://docs.python.org/3/library/sqlite3.html#sqlite3.Connection.row_factory
 [Row]: https://docs.python.org/3/library/sqlite3.html#sqlite3.Row
 
+### Compared with aiosqlite
+
+Both asqlite and [aiosqlite] let you use SQLite with `async with` and
+`await`. The main differences are connection defaults and pooling:
+
+- asqlite configures the defaults listed above. aiosqlite leaves SQLite's
+  connection defaults in place unless you configure them; for example,
+  set `connection.row_factory = aiosqlite.Row` to access columns by name.
+- asqlite provides `create_pool()` and `pool.acquire()` to reuse connections.
+  aiosqlite provides individual connections but does not provide a pool.
+
+These differences matter when switching libraries: check whether your code
+relies on explicit commits, foreign key enforcement, or rows indexed by
+column name.
+
+[aiosqlite]: https://aiosqlite.omnilib.dev/en/stable/
+
 ### License
 
 MIT
